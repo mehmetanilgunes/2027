@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mutlu Yıllar 2027</title>
+  <style>
+    :root {
+      --panel-height: 30vh;
+      --gold: #ffd76a;
+      --green: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02050a;
+      color: #edf7ff;
+      font-family: Consolas, "Courier New", monospace;
+      user-select: none;
+    }
+    #app {
+      display: grid;
+      grid-template-rows: calc(100svh - var(--panel-height)) var(--panel-height);
+      width: 100vw;
+      height: 100svh;
+      margin: 0 auto;
+    }
+    #tree-pane {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(21, 55, 61, .30), transparent 28%),
+        radial-gradient(circle at 50% 70%, rgba(20, 61, 39, .18), transparent 42%),
+        linear-gradient(#050912, #010204);
+    }
+    #tree-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    #hud {
+      position: absolute;
+      z-index: 4;
+      left: max(10px, env(safe-area-inset-left));
+      top: 90px;
+      color: rgba(220, 238, 255, .66);
+      font-size: clamp(8px, 1.2vw, 11px);
+      line-height: 1.35;
+      pointer-events: none;
+    }
+    #timer {
+      position: absolute;
+      z-index: 4;
+      top: 9px;
+      right: max(10px, env(safe-area-inset-right));
+      color: rgba(220, 238, 255, .66);
+      font-size: clamp(8px, 1.2vw, 11px);
+      pointer-events: none;
+    }
+    #credit {
+      position: absolute;
+      z-index: 4;
+      left: max(10px, env(safe-area-inset-left));
+      bottom: 8px;
+      color: rgba(249, 243, 223, .84);
+      font: 700 clamp(9px, 1.05vw, 12px) Georgia, "Times New Roman", serif;
+      letter-spacing: .3px;
+      text-shadow: 0 0 5px rgba(255, 244, 199, .55);
+      pointer-events: none;
+    }
+    #code-pane {
+      min-height: 0;
+      overflow: hidden;
+      border-top: 1px solid rgba(120, 160, 190, .16);
+      background: rgba(5, 9, 15, .98);
+    }
+    #code-bar {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid rgba(120, 160, 190, .12);
+      color: #b9c8d9;
+      font-size: clamp(9px, 1.2vw, 11px);
+    }
+    #code-lines {
+      height: calc(100% - 28px);
+      overflow: hidden;
+      padding: 5px 12px;
+      color: #cbd9e8;
+      font-size: clamp(8px, 1.05vw, 11px);
+      line-height: 1.38;
+    }
+    .line { display: flex; white-space: pre; }
+    .ln {
+      width: 38px;
+      padding-right: 10px;
+      flex: 0 0 auto;
+      text-align: right;
+      color: rgba(150, 170, 190, .42);
+    }
+    .kw { color: #ff7b72; }
+    .fn { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .num { color: #79c0ff; }
+    .cm { color: #8b949e; }
+
+    #music-control {
+      position: fixed;
+      z-index: 20;
+      left: max(10px, env(safe-area-inset-left));
+      top: max(34px, env(safe-area-inset-top));
+      display: grid;
+      gap: 5px;
+      width: min(220px, calc(100vw - 20px));
+    }
+    #audio-status {
+      overflow: hidden;
+      color: rgba(220, 238, 255, .8);
+      font-size: 9px;
+      line-height: 1.3;
+      text-overflow: ellipsis;
+      text-shadow: 0 1px 3px #02040a;
+      white-space: nowrap;
+    }
+    #audio-player { display: none; }
+    #controls {
+      position: fixed;
+      z-index: 20;
+      right: max(10px, env(safe-area-inset-right));
+      top: max(34px, env(safe-area-inset-top));
+      display: flex;
+      gap: 6px;
+      transition: opacity .25s;
+    }
+    button {
+      min-height: 34px;
+      padding: 7px 10px;
+      border: 1px solid rgba(160, 190, 220, .38);
+      border-radius: 7px;
+      background: rgba(8, 14, 24, .92);
+      color: #edf6ff;
+      font: 11px Consolas, monospace;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+    }
+    button:hover { background: rgba(24, 42, 61, .96); }
+    #btn-show {
+      display: inline-block;
+      position: fixed;
+      z-index: 21;
+      right: max(10px, env(safe-area-inset-right));
+      top: max(34px, env(safe-area-inset-top));
+    }
+    .hidden { opacity: 0; pointer-events: none; }
+
+    @media (max-width: 700px) {
+      :root { --panel-height: 28vh; }
+      #app { width: min(100vw, 56.25svh); }
+      #controls { flex-wrap: wrap; justify-content: flex-end; max-width: 230px; }
+      button { min-height: 32px; padding: 6px 8px; }
+      #code-bar { height: 24px; }
+      #code-lines { height: calc(100% - 24px); }
+    }
+    @media (max-width: 700px) and (orientation: landscape) {
+      :root { --panel-height: 30vh; }
+      #app { width: 100vw; }
+    }
+    @media (min-width: 701px) and (max-width: 1100px) and (orientation: portrait) {
+      :root { --panel-height: 27svh; }
+      #app { width: 100vw; }
+      #code-lines { font-size: 11px; }
+    }
+    @media (min-width: 701px) and (max-width: 1100px) and (orientation: landscape) {
+      #app {
+        grid-template-columns: minmax(0, 1fr) minmax(290px, 34vw);
+        grid-template-rows: 100svh;
+      }
+      #code-pane {
+        border-top: 0;
+        border-left: 1px solid rgba(120, 160, 190, .16);
+      }
+      #code-bar { height: 32px; }
+      #code-lines { height: calc(100% - 32px); padding: 10px 12px; }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #app {
+        grid-template-columns: minmax(0, 1fr) minmax(170px, 30vw);
+        grid-template-rows: 100svh;
+        width: 100vw;
+      }
+      #code-pane {
+        border-top: 0;
+        border-left: 1px solid rgba(120, 160, 190, .16);
+      }
+    }
+    @media (min-width: 1101px) {
+      :root { --panel-height: 25svh; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <section id="tree-pane">
+      <canvas id="tree-canvas"></canvas>
+      <div id="hud">dönüş 0.0 rad<br>ışık 0 · yıldız hazır</div>
+      <div id="timer">0.00 sn</div>
+      <div id="credit">Tasarlayan: Mehmet Anıl Güneş</div>
+    </section>
+    <section id="code-pane" aria-label="Kod akışı">
+      <div id="code-bar">
+        <span>yılbaşı_ağacı.py</span>
+        <span>çalışıyor · 30 kare/sn</span>
+      </div>
+      <div id="code-lines"></div>
+    </section>
+  </div>
+
+  <div id="music-control">
+    <button id="btn-music" type="button">♪ Müziği Aç</button>
+    <span id="audio-status" role="status" aria-live="polite">Yılbaşı müziği başlatılıyor…</span>
+  </div>
+  <audio id="audio-player" src="./yilbasi-ozgun.wav" autoplay loop preload="auto"></audio>
+  <div id="controls" class="hidden">
+    <button id="btn-restart">Baştan</button>
+    <button id="btn-hide">Gizle (H)</button>
+  </div>
+  <button id="btn-show">Kontroller (H)</button>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TAU = Math.PI * 2;
+      const Y0 = -1.05;
+      const Y1 = 1.12;
+      const GROW_TIME = 11;
+      const STAR_Y = 1.22;
+      const STAR_APPEAR = 14;
+      const CONFETTI_APPEAR = 14.45;
+      const ROTATION_SPEED = TAU / 24;
+      const MSG = "Mutlu Yıllar";
+      const YEAR_TEXT = "2027";
+
+      const pane = document.getElementById("tree-pane");
+      const canvas = document.getElementById("tree-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const hud = document.getElementById("hud");
+      const timer = document.getElementById("timer");
+      const codeBox = document.getElementById("code-lines");
+      const controls = document.getElementById("controls");
+      const btnShow = document.getElementById("btn-show");
+      const btnMusic = document.getElementById("btn-music");
+      const audioPlayer = document.getElementById("audio-player");
+      const audioStatus = document.getElementById("audio-status");
+
+      function rng(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s + 0x6d2b79f5) >>> 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = rng(20271231);
+      const pts = [];
+      const TREE_GLYPHS = ["A", "S", "C", "I", "0", "1", "{", "}", "[", "]", "(", ")", "<", ">", "/", "+", "="];
+      const add = (x, y, z, ch, col, kind, appear, phase = 0) =>
+        pts.push({ x, y, z, ch, col, kind, appear, phase });
+
+      function envelope(y) {
+        const u = Math.max(0, Math.min(1, (y - Y0) / (Y1 - Y0)));
+        return Math.pow(1 - u, .82) * 1.20 + .018;
+      }
+
+      function topDownTime(y, extra = 0) {
+        const u = Math.max(0, Math.min(1, (y - Y0) / (Y1 - Y0)));
+        return .5 + (1 - u) * GROW_TIME * .78 + extra;
+      }
+
+      function starAppear(y) {
+        const progress = Math.max(0, Math.min(1, (STAR_Y + .18 - y) / .36));
+        return STAR_APPEAR + progress * .42;
+      }
+
+      // 1) Kahverengi gövde en son tamamlanir
+      for (let i = 0; i < 1300; i++) {
+        const h = rand();
+        const y = Y0 - .48 + h * .58;
+        const r = (.095 + rand() * .065) * (.7 + rand() * .3);
+        const th = rand() * TAU;
+        const brown = 78 + Math.floor(rand() * 58);
+        add(
+          Math.cos(th) * r,
+          y,
+          Math.sin(th) * r,
+          rand() < .55 ? "|" : ":",
+          `rgb(${brown + 42},${Math.floor(brown * .72)},${Math.floor(brown * .42)})`,
+          "trunk",
+          9.4 + h * 1.8
+        );
+      }
+
+      // 2) Yeşil dallar, once tepeden alta doğru oluşur
+      for (let i = 0; i < 42; i++) {
+        const y = Y0 + .04 + (i / 41) * (Y1 - Y0 - .05);
+        const u = (y - Y0) / (Y1 - Y0);
+        const R = envelope(y);
+        const branches = Math.floor(15 + 19 * (1 - u));
+
+        for (let b = 0; b < branches; b++) {
+          const angle = TAU * (b + rand() * .6) / branches + i * .71;
+          const len = R * (.84 + rand() * .24);
+          const steps = Math.floor(18 + 18 * (1 - u));
+
+          for (let s = 1; s <= steps; s++) {
+            const f = s / steps;
+            const r = len * f;
+            const side = (rand() - .5) * .055 * f;
+            const px = Math.cos(angle) * r - Math.sin(angle) * side;
+            const pz = Math.sin(angle) * r + Math.cos(angle) * side;
+            const py = y - Math.pow(f, 1.7) * (.08 - u * .035) + (rand() - .5) * .018;
+            const snow = f > .76 && rand() > .78;
+
+            if (snow) {
+              add(px, py + .015, pz, rand() < .65 ? "*" : ".", "#edf7ff", "snow", topDownTime(py, rand() * .22), rand() * TAU);
+            } else {
+              const shade = .62 + .38 * ((Math.cos(angle - .7) + 1) * .5);
+              const green = Math.min(220, Math.floor((82 + rand() * 118) * shade + u * 20));
+              const red = Math.min(42, Math.floor((10 + rand() * 20) * shade));
+              const blue = Math.min(52, Math.floor((16 + rand() * 22) * shade));
+              add(px, py, pz, TREE_GLYPHS[Math.floor(rand() * TREE_GLYPHS.length)], `rgb(${red},${green},${blue})`, "tree", topDownTime(py, rand() * .28));
+            }
+          }
+        }
+      }
+
+      // Code-dense outer layer keeps the cone full and readable as it turns.
+      for (let row = 0; row <= 52; row++) {
+        const y = Y0 + .035 + (row / 52) * (Y1 - Y0 - .07);
+        const radius = envelope(y);
+        const count = Math.floor(20 + radius * 34);
+        for (let col = 0; col < count; col++) {
+          const angle = TAU * col / count + row * .19;
+          const r = radius * (.98 + rand() * .025);
+          const shade = .58 + .42 * ((Math.cos(angle - .7) + 1) * .5);
+          const green = Math.floor((70 + rand() * 88) * shade);
+          const red = Math.floor(8 + rand() * 15);
+          const blue = Math.floor(12 + rand() * 18);
+          const ch = (col + row) % 13 === 0 ? "*" : TREE_GLYPHS[(col * 5 + row) % TREE_GLYPHS.length];
+          add(Math.cos(angle) * r, y, Math.sin(angle) * r, ch,
+            `rgb(${red},${green},${blue})`, "canopy", topDownTime(y, rand() * .10));
+        }
+      }
+
+      // 3) Içi dolduran koyu yeşil yapi
+      for (let i = 0; i < 2600; i++) {
+        const y = Y0 + rand() * (Y1 - Y0);
+        const u = (y - Y0) / (Y1 - Y0);
+        const r = envelope(y) * .48 * Math.sqrt(rand());
+        const th = rand() * TAU;
+        add(Math.cos(th) * r, y, Math.sin(th) * r, rand() < .5 ? "0" : "1", `rgb(7,${48 + Math.floor(rand() * 55)},12)`, "core", topDownTime(y, rand() * .25));
+      }
+
+      // 4) Beş köşeli kod yıldızı
+      const starVerts = [];
+      for (let i = 0; i < 10; i++) {
+        const angle = -Math.PI / 2 + i * TAU / 10;
+        const radius = i % 2 === 0 ? .18 : .075;
+        starVerts.push({ x: Math.cos(angle) * radius, y: STAR_Y + Math.sin(angle) * radius });
+      }
+      function inStar(x, y) {
+        let inside = false;
+        for (let i = 0, j = starVerts.length - 1; i < starVerts.length; j = i++) {
+          const a = starVerts[i], b = starVerts[j];
+          if ((a.y > y) !== (b.y > y) &&
+              x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+        }
+        return inside;
+      }
+      for (let iy = 0; iy <= 20; iy++) {
+        const y = STAR_Y - .18 + iy * (.36 / 20);
+        for (let ix = 0; ix <= 20; ix++) {
+          const x = -.18 + ix * (.36 / 20);
+          if (!inStar(x, y)) continue;
+          const codeChar = (ix + iy) % 11 === 0 ? "*" :
+            (ix + iy) % 8 === 0 ? "+" :
+            (ix + iy) % 6 === 0 ? "#" :
+            ["0", "1", "A", "<", "{", "}"][(ix * 3 + iy) % 6];
+          add(x, y, (rand() - .5) * .025, codeChar,
+            (ix + iy) % 11 === 0 ? "#ffffff" : (ix + iy) % 4 === 0 ? "#fff3a3" : "#ffc928",
+            "star", starAppear(y), rand() * TAU);
+        }
+      }
+      for (let i = 0; i < starVerts.length; i++) {
+        const a = starVerts[i];
+        const b = starVerts[(i + 1) % starVerts.length];
+        for (let s = 0; s <= 30; s++) {
+          const f = s / 30;
+          const x = a.x + (b.x - a.x) * f;
+          const y = a.y + (b.y - a.y) * f;
+          add(x, y,
+            (rand() - .5) * .035, s % 3 === 0 ? "*" : "#",
+            s % 4 === 0 ? "#ffffff" : "#ffe56a", "star", starAppear(y), rand() * TAU);
+        }
+      }
+
+      // 5) Altın ışık zinciri
+      const garlandColors = ["#ffd95e", "#fff4c2", "#f7c74d"];
+      for (let i = 0; i < 960; i++) {
+        const s = i / 959;
+        const y = Y0 + .10 + s * (Y1 - Y0 - .16);
+        const angle = s * TAU * 5.2;
+        const r = envelope(y) * (1.045 + .025 * Math.sin(angle * 2));
+        add(Math.cos(angle) * r, y - .04 * Math.abs(Math.sin(angle)), Math.sin(angle) * r,
+          i % 3 === 0 ? "~" : i % 3 === 1 ? "*" : "+",
+          garlandColors[i % garlandColors.length],
+          "garland", 11.35 + (1 - s) * .6, s * 10);
+      }
+
+      // 6) Renkli yanıp sönen ışıklar
+      const palette = ["#ff3b4f", "#ffd34e", "#ff8b38", "#fff4d0", "#d93642"];
+      for (let i = 0; i < 320; i++) {
+        const u = .04 + Math.pow(rand(), .72) * .90;
+        const y = Y0 + u * (Y1 - Y0);
+        const r = envelope(y) * (1.02 + rand() * .10);
+        const angle = rand() * TAU;
+        add(Math.cos(angle) * r, y, Math.sin(angle) * r,
+          i % 4 === 0 ? "@" : i % 4 === 1 ? "O" : "*",
+          palette[i % palette.length], "light", 11.95 + (1 - u) * .55 + rand() * .18, rand() * TAU);
+      }
+
+      // 7) Presents sit naturally around the base and appear after the ornaments.
+      const GIFTS = [
+        { x: .14, width: 42, height: 58, y: -4, box: "#3975ff", shade: "#1744aa", ribbon: "#f4ce61", delay: 12.45 },
+        { x: .34, width: 34, height: 43, y: 9, box: "#d73532", shade: "#871f27", ribbon: "#ffe08a", delay: 12.68 },
+        { x: .54, width: 50, height: 51, y: 12, box: "#df3b2e", shade: "#9e231e", ribbon: "#f5c65b", delay: 12.91 },
+        { x: .72, width: 36, height: 44, y: -2, box: "#25864a", shade: "#145531", ribbon: "#f5ca62", delay: 13.14 },
+        { x: .87, width: 30, height: 40, y: -25, box: "#c92f2d", shade: "#78191c", ribbon: "#ffe08a", delay: 13.37 }
+      ];
+      const CONFETTI_COLORS = ["#fff2a1", "#ffd34e", "#ff4b57", "#48cb78", "#5aa8ff"];
+      const confetti = Array.from({ length: 140 }, () => {
+        const angle = rand() * TAU;
+        const speed = 55 + rand() * 105;
+        return {
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 25,
+          spin: (rand() - .5) * 9,
+          size: 7 + rand() * 4,
+          color: CONFETTI_COLORS[Math.floor(rand() * CONFETTI_COLORS.length)],
+          ch: ["*", "+", "0", "/", "x"][Math.floor(rand() * 5)]
+        };
+      });
+
+      // 8) Kar tanecikleri
+      const snowChars = ["*", ".", "+", "·"];
+      const flakes = Array.from({ length: Math.min(1150, Math.max(520, Math.floor(window.innerWidth * window.innerHeight / 1100))) }, () => ({
+        x: rand(), y: rand(), vy: .035 + rand() * .08,
+        amp: .004 + rand() * .012, speed: .6 + rand() * 1.7,
+        phase: rand() * TAU, ch: snowChars[Math.floor(rand() * snowChars.length)],
+        alpha: .32 + rand() * .58
+      }));
+
+      const CODE = [
+        `<span class="kw">import</span> <span class="fn">random</span>`,
+        `<span class="kw">from</span> <span class="fn">math</span> <span class="kw">import</span> sin, cos, pi`,
+        `MESAJ = <span class="str">"Mutlu Yıllar"</span>`,
+        `YIL = <span class="str">"2027"</span>`,
+        `RENKLER = [<span class="str">"çam yeşili"</span>, <span class="str">"altın"</span>, <span class="str">"kırmızı"</span>]`,
+        `YILDIZ = <span class="str">"kod karakterleriyle çiz"</span>`,
+        ``,
+        `<span class="kw">def</span> <span class="fn">ağaç_oluştur</span>(yükseklik):`,
+        `    dallar = <span class="fn">dağıt</span>(yükseklik, katman=<span class="num">34</span>)`,
+        `    <span class="kw">for</span> dal <span class="kw">in</span> dallar:`,
+        `        <span class="fn">yaprak_ekle</span>(dal, karakter=<span class="str">"ASCIIC0DE"</span>)`,
+        `        <span class="fn">ışık_yak</span>(dal, renk=random.choice(RENKLER))`,
+        `    <span class="kw">return</span> dallar`,
+        ``,
+        `<span class="kw">def</span> <span class="fn">yıldız_çiz</span>(tepe):`,
+        `    kontur = <span class="fn">beş_köşe_oluştur</span>(tepe)`,
+        `    <span class="kw">return</span> <span class="fn">kodla_doldur</span>(kontur)`,
+        ``,
+        `<span class="kw">def</span> <span class="fn">süsle</span>(ağaç):`,
+        `    <span class="fn">kar_serpiştir</span>(yoğunluk=<span class="num">0.8</span>)`,
+        `    <span class="fn">hediye_yerleştir</span>(kurdele=<span class="str">"altın"</span>)`,
+        `    konfeti_patlat(başlangıç=<span class="str">"yıldız"</span>, renkler=RENKLER)`,
+        `    <span class="fn">parıltı_ekle</span>(yumuşak=<span class="kw">True</span>)`,
+        ``,
+        `<span class="kw">while</span> <span class="kw">True</span>:`,
+        `    dönüş_hızı = -2 * pi / <span class="num">24</span>`,
+        `    <span class="fn">çiz</span>(ağaç, açı=zaman * dönüş_hızı)`,
+        `    <span class="fn">karı_hareket_ettir</span>()`,
+        `    <span class="fn">kareyi_göster</span>(fps=<span class="num">30</span>)`
+      ];
+
+      let W = 800, H = 500, cols = 100, rows = 40;
+      const cw = 6.1, ch = 10;
+      let zBuf = new Float32Array(1);
+      let charBuf = [];
+      let colorBuf = [];
+      let tStart = performance.now();
+      let prev = tStart;
+      let rotation = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = Math.max(240, pane.clientWidth);
+        H = Math.max(200, pane.clientHeight);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cols = Math.max(44, Math.floor(W / cw));
+        rows = Math.max(20, Math.floor(H / ch));
+        zBuf = new Float32Array(cols * rows);
+        charBuf = new Array(cols * rows).fill(" ");
+        colorBuf = new Array(cols * rows).fill("");
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      let lastCodeLine = -1;
+      function updateCode(t) {
+        const lineCount = Math.floor(t * 2.1) + 1;
+        if (lineCount === lastCodeLine) return;
+        lastCodeLine = lineCount;
+        const maxLines = Math.max(8, Math.floor(codeBox.clientHeight / 13));
+        const firstLine = Math.max(0, lineCount - maxLines);
+        const lines = [];
+        for (let lineNumber = firstLine; lineNumber < lineCount; lineNumber++) {
+          lines.push(`<div class="line"><span class="ln">${112 + lineNumber}</span><span>${CODE[lineNumber % CODE.length]}</span></div>`);
+        }
+        codeBox.innerHTML = lines.join("");
+      }
+
+      function drawMessage(t, starY) {
+        const fontSize = Math.max(14, Math.min(20, W / 38));
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+        ctx.shadowColor = "#fff4c7";
+        ctx.shadowBlur = 7;
+        ctx.fillStyle = "#f9f3df";
+        ctx.letterSpacing = "1px";
+        ctx.fillText(MSG, W * .50, H - fontSize * 2.1);
+        if (t >= CONFETTI_APPEAR) {
+          let yearY = starY + fontSize * 1.8;
+          if (starY >= fontSize * 1.8) {
+            yearY = Math.max(fontSize * 1.25, starY - fontSize * 1.5);
+          }
+          ctx.globalAlpha = Math.min(1, .3 + (t - CONFETTI_APPEAR) / .4);
+          ctx.fillText(YEAR_TEXT, W * .50, yearY);
+        }
+        ctx.restore();
+      }
+
+      function drawGifts(t) {
+        const unit = Math.min(1.2, H / 600);
+        const ground = H * .90;
+        GIFTS.forEach(g => {
+          const progress = Math.max(0, Math.min(1, (t - g.delay) / .42));
+          if (progress === 0) return;
+
+          const w = g.width * unit;
+          const h = g.height * unit;
+          const sceneWidth = Math.min(W, H * .75);
+          const sceneLeft = (W - sceneWidth) * .5;
+          const cx = sceneLeft + sceneWidth * g.x;
+          const base = ground + g.y * unit;
+          const left = cx - w * .5;
+          const top = base - h - (1 - progress) * 7 * unit;
+          const cellW = 7 * unit;
+          const cellH = 10 * unit;
+          const columns = Math.max(3, Math.floor(w / cellW));
+          const rows = Math.max(3, Math.floor(h / cellH));
+          const cellWidth = w / columns;
+          const cellHeight = h / rows;
+
+          ctx.save();
+          ctx.globalAlpha = progress;
+          ctx.font = `bold ${Math.max(7, 9 * unit)}px Consolas, monospace`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.shadowColor = "rgba(255, 214, 110, .3)";
+          ctx.shadowBlur = 3 * unit;
+
+          for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
+              const isRibbon = column === Math.floor(columns / 2) ||
+                row === Math.floor(rows * .68);
+              const isEdge = row === 0 || row === rows - 1 ||
+                column === 0 || column === columns - 1;
+              const symbols = ["0", "1", "#", "+", "*", "A"];
+              const symbol = isRibbon
+                ? (row + column) % 3 === 0 ? "*" : "+"
+                : symbols[(row * 3 + column * 5) % symbols.length];
+
+              ctx.fillStyle = isRibbon
+                ? g.ribbon
+                : isEdge && column === columns - 1 ? g.shade
+                  : (row + column) % 5 === 0 ? "#fff0c1" : g.box;
+              ctx.fillText(symbol,
+                left + column * cellWidth,
+                top + row * cellHeight);
+            }
+          }
+
+          ctx.shadowBlur = 0;
+          ctx.textAlign = "center";
+          ctx.font = `bold ${Math.max(8, 10 * unit)}px Consolas, monospace`;
+          ctx.fillStyle = g.ribbon;
+          ctx.fillText("<*>", cx, top - 12 * unit);
+          ctx.fillStyle = "#fff0b0";
+          ctx.font = `${Math.max(7, 8 * unit)}px Consolas, monospace`;
+          ctx.fillText("+++", cx, top - 3 * unit);
+          ctx.restore();
+        });
+      }
+
+      function drawConfetti(t, originX, originY) {
+        const elapsed = t - CONFETTI_APPEAR;
+        const duration = 4.8;
+        if (elapsed < 0 || elapsed > duration) return;
+
+        const fade = Math.min(1, elapsed / .12, (duration - elapsed) / 1.1);
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const flash = Math.max(0, 1 - elapsed / .28);
+        if (flash > 0) {
+          ctx.globalAlpha = flash;
+          ctx.fillStyle = "#fff4b0";
+          ctx.shadowColor = "#ffd34e";
+          ctx.shadowBlur = 18 * flash;
+          ctx.font = "bold 18px Consolas, monospace";
+          ctx.fillText("*", originX, originY);
+        }
+        for (const piece of confetti) {
+          const x = originX + piece.vx * elapsed;
+          const y = originY + piece.vy * elapsed + 35 * elapsed * elapsed;
+          if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, fade);
+          ctx.translate(x, y);
+          ctx.rotate(piece.spin * elapsed);
+          ctx.fillStyle = piece.color;
+          ctx.shadowColor = piece.color;
+          ctx.shadowBlur = 5;
+          ctx.font = `bold ${piece.size}px Consolas, monospace`;
+          ctx.fillText(piece.ch, 0, 0);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function frame(now) {
+        const dt = Math.min(.05, Math.max(.001, (now - prev) / 1000));
+        prev = now;
+        const t = (now - tStart) / 1000;
+        rotation = -t * ROTATION_SPEED;
+        const cosR = Math.cos(rotation);
+        const sinR = Math.sin(rotation);
+        const tilt = Math.cos(.12);
+        const tiltSin = Math.sin(.12);
+
+        zBuf.fill(-1e9);
+        charBuf.fill(" ");
+        colorBuf.fill("");
+
+        const scale = Math.min(cols * .65, rows * .42);
+        const midC = cols * .50;
+        const midR = rows * .43;
+        const camDist = 3.15;
+        const fov = 2.75;
+        let visibleLights = 0;
+
+        for (const p of pts) {
+          if (t < p.appear) continue;
+          const fixedFacing = p.kind === "star";
+          const x1 = fixedFacing ? p.x : p.x * cosR - p.z * sinR;
+          const z1 = fixedFacing ? p.z : p.x * sinR + p.z * cosR;
+          const y2 = p.y * tilt - z1 * tiltSin;
+          const z2 = p.y * tiltSin + z1 * tilt;
+          const zc = camDist - z2;
+          if (zc <= .25) continue;
+          const perspective = fov / zc;
+          const sc = Math.round(midC + x1 * scale * perspective);
+          const sr = Math.round(midR - y2 * scale * perspective * .78);
+          if (sc < 0 || sc >= cols || sr < 0 || sr >= rows) continue;
+
+          const idx = sr * cols + sc;
+          if (z2 > zBuf[idx]) {
+            zBuf[idx] = z2;
+            charBuf[idx] = p.ch;
+            let col = p.col;
+            if (p.kind === "light" || p.kind === "star" || p.kind === "garland") {
+              const pulse = .68 + .32 * Math.sin(t * 4.2 + p.phase);
+              if (pulse > .86) col = "#ffffff";
+              if (p.kind === "light") visibleLights++;
+            }
+            colorBuf[idx] = col;
+          }
+        }
+
+        ctx.fillStyle = "#02040a";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.textBaseline = "top";
+        for (const f of flakes) {
+          f.y += f.vy * dt;
+          if (f.y > 1.02) {
+            f.y = -.03;
+            f.x = rand();
+          }
+          ctx.font = `${ch}px Consolas, monospace`;
+          ctx.fillStyle = `rgba(235,245,255,${f.alpha})`;
+          ctx.fillText(f.ch,
+            (f.x + Math.sin(t * f.speed + f.phase) * f.amp) * W,
+            f.y * H);
+        }
+
+        ctx.font = `${ch}px Consolas, monospace`;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            if (charBuf[idx] !== " ") {
+              ctx.fillStyle = colorBuf[idx];
+              ctx.fillText(charBuf[idx], c * cw, r * ch);
+            }
+          }
+        }
+
+        const starZ = STAR_Y * tiltSin;
+        const starY = (midR - STAR_Y * tilt * scale * fov / (camDist - starZ) * .78) * ch;
+        drawConfetti(t, W * .5, starY);
+        drawGifts(t);
+        drawMessage(t, starY);
+        hud.innerHTML = `dönüş ${rotation.toFixed(1)} rad<br>ışık ${visibleLights} · yıldız hazır`;
+        timer.textContent = `${t.toFixed(2)} sn`;
+        updateCode(t);
+        requestAnimationFrame(frame);
+      }
+
+      async function startMusic() {
+        try {
+          await audioPlayer.play();
+        } catch (error) {
+          if (error.name === "NotAllowedError") {
+            btnMusic.textContent = "♪ Müziği Aç";
+            audioStatus.textContent = "Tarayıcı sesi otomatik başlatmadı; açmak için düğmeye dokun.";
+          } else {
+            console.error("Background music could not start", error);
+            audioStatus.textContent = "Yılbaşı müziği yüklenemedi.";
+          }
+        }
+      }
+
+      btnMusic.addEventListener("click", async event => {
+        event.stopPropagation();
+        if (audioPlayer.paused) {
+          await startMusic();
+        } else {
+          audioPlayer.pause();
+        }
+      });
+      audioPlayer.addEventListener("play", () => {
+        btnMusic.textContent = "♪ Müziği Kapat";
+        audioStatus.textContent = "Yılbaşı müziği çalıyor";
+      });
+      audioPlayer.addEventListener("pause", () => {
+        btnMusic.textContent = "♪ Müziği Aç";
+        audioStatus.textContent = "Yılbaşı müziği duraklatıldı";
+      });
+      audioPlayer.addEventListener("error", () => {
+        console.error("Background music failed to load", audioPlayer.error);
+        audioStatus.textContent = "Yılbaşı müziği yüklenemedi.";
+      });
+      audioPlayer.volume = .88;
+      startMusic();
+
+      function restart() {
+        tStart = performance.now();
+        prev = tStart;
+      }
+      document.getElementById("btn-restart").addEventListener("click", event => {
+        event.stopPropagation();
+        restart();
+      });
+      document.getElementById("btn-hide").addEventListener("click", event => {
+        event.stopPropagation();
+        controls.classList.add("hidden");
+        btnShow.style.display = "inline-block";
+      });
+      btnShow.addEventListener("click", event => {
+        event.stopPropagation();
+        controls.classList.remove("hidden");
+        btnShow.style.display = "none";
+      });
+      window.addEventListener("keydown", event => {
+        if (event.key === "r" || event.key === "R" || event.code === "Space") {
+          event.preventDefault();
+          restart();
+        }
+        if (event.key === "h" || event.key === "H") {
+          const hidden = !controls.classList.contains("hidden");
+          controls.classList.toggle("hidden", hidden);
+          btnShow.style.display = hidden ? "inline-block" : "none";
+        }
+      });
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
