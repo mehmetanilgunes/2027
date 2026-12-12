@@ -41,25 +41,6 @@
       width: 100%;
       height: 100%;
     }
-    #hud {
-      position: absolute;
-      z-index: 4;
-      left: max(10px, env(safe-area-inset-left));
-      top: 90px;
-      color: rgba(220, 238, 255, .66);
-      font-size: clamp(8px, 1.2vw, 11px);
-      line-height: 1.35;
-      pointer-events: none;
-    }
-    #timer {
-      position: absolute;
-      z-index: 4;
-      top: 9px;
-      right: max(10px, env(safe-area-inset-right));
-      color: rgba(220, 238, 255, .66);
-      font-size: clamp(8px, 1.2vw, 11px);
-      pointer-events: none;
-    }
     #credit {
       position: absolute;
       z-index: 4;
@@ -109,60 +90,11 @@
     .num { color: #79c0ff; }
     .cm { color: #8b949e; }
 
-    #music-control {
-      position: fixed;
-      z-index: 20;
-      left: max(10px, env(safe-area-inset-left));
-      top: max(34px, env(safe-area-inset-top));
-      display: grid;
-      gap: 5px;
-      width: min(220px, calc(100vw - 20px));
-    }
-    #audio-status {
-      overflow: hidden;
-      color: rgba(220, 238, 255, .8);
-      font-size: 9px;
-      line-height: 1.3;
-      text-overflow: ellipsis;
-      text-shadow: 0 1px 3px #02040a;
-      white-space: nowrap;
-    }
     #audio-player { display: none; }
-    #controls {
-      position: fixed;
-      z-index: 20;
-      right: max(10px, env(safe-area-inset-right));
-      top: max(34px, env(safe-area-inset-top));
-      display: flex;
-      gap: 6px;
-      transition: opacity .25s;
-    }
-    button {
-      min-height: 34px;
-      padding: 7px 10px;
-      border: 1px solid rgba(160, 190, 220, .38);
-      border-radius: 7px;
-      background: rgba(8, 14, 24, .92);
-      color: #edf6ff;
-      font: 11px Consolas, monospace;
-      cursor: pointer;
-      backdrop-filter: blur(5px);
-    }
-    button:hover { background: rgba(24, 42, 61, .96); }
-    #btn-show {
-      display: inline-block;
-      position: fixed;
-      z-index: 21;
-      right: max(10px, env(safe-area-inset-right));
-      top: max(34px, env(safe-area-inset-top));
-    }
-    .hidden { opacity: 0; pointer-events: none; }
 
     @media (max-width: 700px) {
       :root { --panel-height: 28vh; }
       #app { width: min(100vw, 56.25svh); }
-      #controls { flex-wrap: wrap; justify-content: flex-end; max-width: 230px; }
-      button { min-height: 32px; padding: 6px 8px; }
       #code-bar { height: 24px; }
       #code-lines { height: calc(100% - 24px); }
     }
@@ -207,29 +139,17 @@
   <div id="app">
     <section id="tree-pane">
       <canvas id="tree-canvas"></canvas>
-      <div id="hud">dönüş 0.0 rad<br>ışık 0 · yıldız hazır</div>
-      <div id="timer">0.00 sn</div>
       <div id="credit">Tasarlayan: Mehmet Anıl Güneş</div>
     </section>
     <section id="code-pane" aria-label="Kod akışı">
       <div id="code-bar">
         <span>yılbaşı_ağacı.py</span>
-        <span>çalışıyor · 30 kare/sn</span>
       </div>
       <div id="code-lines"></div>
     </section>
   </div>
 
-  <div id="music-control">
-    <button id="btn-music" type="button">♪ Müziği Aç</button>
-    <span id="audio-status" role="status" aria-live="polite">Yılbaşı müziği başlatılıyor…</span>
-  </div>
-  <audio id="audio-player" src="./yilbasi-ozgun.wav" autoplay loop preload="auto"></audio>
-  <div id="controls" class="hidden">
-    <button id="btn-restart">Baştan</button>
-    <button id="btn-hide">Gizle (H)</button>
-  </div>
-  <button id="btn-show">Kontroller (H)</button>
+  <audio id="audio-player" src="./atlasaudio-merry-christmas-617590.mp3" autoplay loop preload="auto"></audio>
 
   <script>
     (() => {
@@ -249,14 +169,8 @@
       const pane = document.getElementById("tree-pane");
       const canvas = document.getElementById("tree-canvas");
       const ctx = canvas.getContext("2d", { alpha: false });
-      const hud = document.getElementById("hud");
-      const timer = document.getElementById("timer");
       const codeBox = document.getElementById("code-lines");
-      const controls = document.getElementById("controls");
-      const btnShow = document.getElementById("btn-show");
-      const btnMusic = document.getElementById("btn-music");
       const audioPlayer = document.getElementById("audio-player");
-      const audioStatus = document.getElementById("audio-status");
 
       function rng(seed) {
         let s = seed >>> 0;
@@ -678,7 +592,6 @@
         const midR = rows * .43;
         const camDist = 3.15;
         const fov = 2.75;
-        let visibleLights = 0;
 
         for (const p of pts) {
           if (t < p.appear) continue;
@@ -702,7 +615,6 @@
             if (p.kind === "light" || p.kind === "star" || p.kind === "garland") {
               const pulse = .68 + .32 * Math.sin(t * 4.2 + p.phase);
               if (pulse > .86) col = "#ffffff";
-              if (p.kind === "light") visibleLights++;
             }
             colorBuf[idx] = col;
           }
@@ -741,78 +653,28 @@
         drawConfetti(t, W * .5, starY);
         drawGifts(t);
         drawMessage(t, starY);
-        hud.innerHTML = `dönüş ${rotation.toFixed(1)} rad<br>ışık ${visibleLights} · yıldız hazır`;
-        timer.textContent = `${t.toFixed(2)} sn`;
         updateCode(t);
         requestAnimationFrame(frame);
       }
 
       async function startMusic() {
+        if (!audioPlayer.paused) return;
         try {
           await audioPlayer.play();
         } catch (error) {
-          if (error.name === "NotAllowedError") {
-            btnMusic.textContent = "♪ Müziği Aç";
-            audioStatus.textContent = "Tarayıcı sesi otomatik başlatmadı; açmak için düğmeye dokun.";
-          } else {
+          if (error.name !== "NotAllowedError") {
             console.error("Background music could not start", error);
-            audioStatus.textContent = "Yılbaşı müziği yüklenemedi.";
           }
         }
       }
 
-      btnMusic.addEventListener("click", async event => {
-        event.stopPropagation();
-        if (audioPlayer.paused) {
-          await startMusic();
-        } else {
-          audioPlayer.pause();
-        }
-      });
-      audioPlayer.addEventListener("play", () => {
-        btnMusic.textContent = "♪ Müziği Kapat";
-        audioStatus.textContent = "Yılbaşı müziği çalıyor";
-      });
-      audioPlayer.addEventListener("pause", () => {
-        btnMusic.textContent = "♪ Müziği Aç";
-        audioStatus.textContent = "Yılbaşı müziği duraklatıldı";
-      });
+      document.addEventListener("pointerdown", startMusic, { once: true });
+      document.addEventListener("keydown", startMusic, { once: true });
       audioPlayer.addEventListener("error", () => {
         console.error("Background music failed to load", audioPlayer.error);
-        audioStatus.textContent = "Yılbaşı müziği yüklenemedi.";
       });
-      audioPlayer.volume = .88;
+      audioPlayer.volume = 1;
       startMusic();
-
-      function restart() {
-        tStart = performance.now();
-        prev = tStart;
-      }
-      document.getElementById("btn-restart").addEventListener("click", event => {
-        event.stopPropagation();
-        restart();
-      });
-      document.getElementById("btn-hide").addEventListener("click", event => {
-        event.stopPropagation();
-        controls.classList.add("hidden");
-        btnShow.style.display = "inline-block";
-      });
-      btnShow.addEventListener("click", event => {
-        event.stopPropagation();
-        controls.classList.remove("hidden");
-        btnShow.style.display = "none";
-      });
-      window.addEventListener("keydown", event => {
-        if (event.key === "r" || event.key === "R" || event.code === "Space") {
-          event.preventDefault();
-          restart();
-        }
-        if (event.key === "h" || event.key === "H") {
-          const hidden = !controls.classList.contains("hidden");
-          controls.classList.toggle("hidden", hidden);
-          btnShow.style.display = hidden ? "inline-block" : "none";
-        }
-      });
 
       requestAnimationFrame(frame);
     })();
